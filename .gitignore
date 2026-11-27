@@ -1,0 +1,25 @@
+# Generated simulation output
+sim/netlist/*
+!sim/netlist/.gitkeep
+sim/results/*.raw
+xschem/simulation/
+simulation/
+*.raw
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build / tool artifacts
+*.o
+*.so
+*.pyc
+.DS_Store
+
+# Editor / OS
+.vscode/
+.idea/
+*~
