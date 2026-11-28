@@ -1,0 +1,18 @@
+#### Project-local Xschem configuration for launching from xschem/.
+####
+#### Xschem only reads a `xschemrc` from the current working directory (or the
+#### user's ~/.xschem), so this file delegates to the repository-root config.
+#### That config adds ./xschem and the Sky130 PDK symbol libraries to
+#### XSCHEM_LIBRARY_PATH. Without it, sky130_fd_pr/*.sym and the local
+#### cell8t.sym appear as missing symbols when Xschem is started here.
+
+set _project_root [file dirname [file dirname [file normalize [info script]]]]
+set _project_rc [file join $_project_root xschemrc]
+
+if {[file exists $_project_rc]} {
+    source $_project_rc
+} else {
+    puts stderr "Warning: project xschemrc not found at $_project_rc"
+}
+
+unset _project_root _project_rc
