@@ -11,14 +11,18 @@ C {vdd.sym} -410 400 0 0 {name=l6 lab=VDD}
 C {gnd.sym} -410 460 0 0 {name=l7 lab=0}
 C {code_shown.sym} -170 -70 0 0 {name=s1 only_toplevel=false value=".ic v(x1.q)=0 v(x1.qb)=1.8 v(x2.q)=0 v(x2.qb)=1.8
 .ic v(x3.q)=0 v(x3.qb)=1.8 v(x4.q)=0 v(x4.qb)=1.8
-.ic v(rbl)=1.8
+.ic v(xr1.q)=1.8 v(xr1.qb)=0 v(xr2.q)=1.8 v(xr2.qb)=0
+.ic v(xr3.q)=1.8 v(xr3.qb)=0 v(xr4.q)=1.8 v(xr4.qb)=0
+.ic v(rbl)=1.8 v(rbl_ref)=1.8
 .save all
 .tran 1p 10n
 .control
 run
 meas tran vend find v(rbl) at=6.1n
+meas tran vref find v(rbl_ref) at=6.1n
 print vend
-plot v(rwl)+4 v(pre)+2 v(rbl)
+print vref
+plot v(rwl)+4 v(pre)+2 v(rbl) v(rbl_ref)
 .endc"}
 C {vsource.sym} -410 300 0 0 {name=Vblb value="PWL(0 0 9n 0 9.1n 1.8 20n 1.8)" savecurrent=false}
 C {vsource.sym} -410 210 0 0 {name=Vbl value="PWL(0 1.8 9n 1.8 9.1n 0 20n 0)" savecurrent=false}
@@ -88,3 +92,57 @@ C {lab_pin.sym} 1320 270 0 0 {name=p25 sig_type=std_logic lab=wl}
 C {lab_pin.sym} 570 290 0 0 {name=p26 sig_type=std_logic lab=rwl}
 C {lab_pin.sym} 940 290 0 0 {name=p27 sig_type=std_logic lab=rwl}
 C {lab_pin.sym} 1320 290 0 0 {name=p28 sig_type=std_logic lab=rwl}
+C {cell8t.sym} 300 610 0 0 {name=xr1}
+C {lab_pin.sym} 150 580 0 0 {name=p29 sig_type=std_logic lab=bl}
+C {lab_pin.sym} 150 600 0 0 {name=p30 sig_type=std_logic lab=blb}
+C {lab_pin.sym} 150 620 0 0 {name=p31 sig_type=std_logic lab=wl}
+C {lab_pin.sym} 150 640 0 0 {name=p32 sig_type=std_logic lab=rwl}
+C {vdd.sym} 450 580 1 0 {name=l9 lab=VDD}
+C {lab_pin.sym} 450 600 2 0 {name=p33 sig_type=std_logic lab=rbl_ref}
+C {cell8t.sym} 720 610 0 0 {name=xr2}
+C {cell8t.sym} 1090 610 0 0 {name=xr3
+}
+C {cell8t.sym} 1470 610 0 0 {name=xr4}
+C {vdd.sym} 870 580 1 0 {name=l10 lab=VDD}
+C {vdd.sym} 1240 580 1 0 {name=l11 lab=VDD}
+C {vdd.sym} 1620 580 1 0 {name=l12 lab=VDD}
+C {lab_pin.sym} 570 580 0 0 {name=p34 sig_type=std_logic lab=bl}
+C {lab_pin.sym} 940 580 0 0 {name=p35 sig_type=std_logic lab=bl}
+C {lab_pin.sym} 1320 580 0 0 {name=p36 sig_type=std_logic lab=bl}
+C {lab_pin.sym} 570 600 0 0 {name=p37 sig_type=std_logic lab=blb}
+C {lab_pin.sym} 940 600 0 0 {name=p38 sig_type=std_logic lab=blb}
+C {lab_pin.sym} 1320 600 0 0 {name=p39 sig_type=std_logic lab=blb}
+C {lab_pin.sym} 870 600 2 0 {name=p40 sig_type=std_logic lab=rbl_ref}
+C {lab_pin.sym} 1240 600 2 0 {name=p41 sig_type=std_logic lab=rbl_ref}
+C {lab_pin.sym} 1620 600 2 0 {name=p42 sig_type=std_logic lab=rbl_ref}
+C {lab_pin.sym} 570 620 0 0 {name=p43 sig_type=std_logic lab=wl}
+C {lab_pin.sym} 940 620 0 0 {name=p44 sig_type=std_logic lab=wl}
+C {lab_pin.sym} 1320 620 0 0 {name=p45 sig_type=std_logic lab=wl}
+C {lab_pin.sym} 570 640 0 0 {name=p46 sig_type=std_logic lab=rwl}
+C {lab_pin.sym} 940 640 0 0 {name=p47 sig_type=std_logic lab=rwl}
+C {lab_pin.sym} 1320 640 0 0 {name=p48 sig_type=std_logic lab=rwl}
+C {capa.sym} -100 610 0 0 {name=C2
+m=1
+value=800f
+footprint=1206
+device="ceramic capacitor"}
+C {lab_pin.sym} -100 580 2 0 {name=p49 sig_type=std_logic lab=rbl_ref}
+C {gnd.sym} -100 640 0 0 {name=l14 lab=0}
+C {sky130_fd_pr/pfet3_01v8.sym} -260 450 0 0 {name=M1
+W=2
+L=0.15
+body=VDD
+nf=1
+mult=1
+ad="'int((nf+1)/2) * W/nf * 0.29'" 
+pd="'2*int((nf+1)/2) * (W/nf + 0.29)'"
+as="'int((nf+2)/2) * W/nf * 0.29'" 
+ps="'2*int((nf+2)/2) * (W/nf + 0.29)'"
+nrd="'0.29 / W'" nrs="'0.29 / W'"
+sa=0 sb=0 sd=0
+model=pfet_01v8
+spiceprefix=X
+}
+C {vdd.sym} -240 420 0 0 {name=l15 lab=VDD}
+C {lab_pin.sym} -240 480 0 0 {name=p50 sig_type=std_logic lab=rbl_ref}
+C {lab_pin.sym} -280 450 0 0 {name=p51 sig_type=std_logic lab=pre}

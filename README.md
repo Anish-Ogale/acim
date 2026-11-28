@@ -24,6 +24,13 @@ plus a current-mode (virtual-ground / TIA) column readout. See
 
 - **Cell:** holds state, writes 0/1 correctly, read is non-destructive.
 - **4-cell shared column (800 fF):** ~0.22 V/row, 0.88 V total drop at `tt`.
+- **4-cell replica PVT (tt/ss/ff x -40/27/85/125 C x k=0..4, 60 cases):**
+  60/60 pass; worst `|error|` is 0.0795 LSB at `ff` / -40 C / k=2, leaving
+  0.42 LSB of margin to the 0.5 LSB rounding threshold.
+- **4x8 + replica bit-serial MAC demo (tt/ss/ff, 3 vectors):** all 9 cases
+  reconstruct the exact integer MAC. The mixed vector
+  `A=[173,89,214,42]`, `W=[118,201,55,163]` gives ideal = CiM = 56919 at every
+  corner; waveforms are in `mac_waveforms.png`.
 - **64-row voltage mode (3.2 pF, 1 ns):** the read line collapses
   (1.80 V at k=0 -> 0.004 V at k=64). Linear only to ~8-16 rows.
 - **64-row current mode:** perfectly linear (KCL), but 192 uA/cell gives
@@ -57,6 +64,8 @@ Detailed tables, corner sweeps, and the argument for current mode are in
 │   ├── corner_sweep.py      # tt/ss/ff sweep of the 4-cell read
 │   ├── temp_sweep.py        # -40/27/85/125 C sweep
 │   ├── col_scale.py         # standalone 64-row read-bitline scaling study
+│   ├── verify_replica.py    # PVT + weight-count check against a replica column
+│   ├── run_mac_demo.py      # 4x8 + replica bit-serial MAC demo and plot
 │   ├── netlist/             # generated netlists (gitignored)
 │   └── results/             # CSV / text / plots (small ones committed)
 ├── docs/
@@ -99,11 +108,33 @@ python3 sim/temp_sweep.py   sim/netlist/tb_col4.spice
 # Standalone read-bitline scaling; writes its own netlists
 python3 sim/col_scale.py --rows 64 --ks 0,1,2,4,8,16,32,64 \
     --caps 800f,3.2p --windows 1n
+
+# Full PVT + weight-count verification against an all-ones replica column
+python3 sim/verify_replica.py /path/to/tb_col4.spice
+
+# 4x8 + replica bit-serial MAC demo; also writes mac_waveforms.png
+python3 sim/run_mac_demo.py /path/to/tb_col4.spice
 ```
 
 `col_scale.py` takes `--lib` (default `$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice`),
 `--corner`, `--temp`, `--rows`, `--ks`, `--caps`, `--windows`, and the
 precharge/read-device widths.
+
+`verify_replica.py` sweeps `tt`/`ss`/`ff` x `-40/27/85/125 C` x `k=0..4` (60
+cases), rewrites the compute-cell `.ic` values, keeps the replica column and
+both bitlines initialized to 1, strips `plot` commands, and reports
+`k_est`, error, pass/fail, overall pass rate, and worst-case error margin
+against the 0.5 LSB threshold. It works on a temporary copy, so the input
+netlist is never modified; it exits non-zero if any case fails.
+
+`run_mac_demo.py` extracts the `.lib` path, `cell8t` subcircuit, and pin order
+from the source testbench, builds a 4-row x 8-column array plus a 4-cell
+all-ones replica column, and runs the 8-cycle bit-serial MAC (4 ns/cycle,
+32.5 ns total). It compares the reconstructed integer MAC with the exact
+dot product for three vectors at `tt`/`ss`/`ff`, and saves the mixed-vector
+waveforms to `mac_waveforms.png`. The Sky130 library sets
+`.option scale=1.0u`, so the generated geometry is in microns without a unit
+suffix (`W=8 L=0.15` = 8 um / 0.15 um).
 
 ## Design direction
 
