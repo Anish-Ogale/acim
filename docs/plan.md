@@ -527,4 +527,26 @@ Do not commit generated netlists; they are reproducible from the schematics.
 - [ ] Build the 8-row column with the chosen `W/L` and an ideal TIA; verify
       measured vs golden for all 256 activation patterns.
 - [ ] Write the first design-log entry and pick the sub-array height for Phase 2.
-```
+
+---
+
+## Conventions
+
+- One design-log entry per session in `docs/design-log/YYYY-MM-DD.md`.
+- Generated netlists and raw waveform files are gitignored; schematics,
+  hand-written models, scripts, and small CSV/plots are committed.
+- Keep the cell in `cell8t.sch` / `cell8t.sym` as the single source of truth.
+  Do not fork it into testbenches.
+- Commit messages name the block and the change, e.g.
+  `cell: reduce read port to W=0.42 L=1.0`.
+
+## Notes / open items
+
+- `xschem/archive/` holds `inverter.sch` (duplicate of `4t_cross_sram.sch`) and
+  `untitled.sch` (duplicate of `sram_6t_2.sch`); both are byte-identical to
+  their originals and can be deleted once confirmed.
+- The 200 fF / 800 fF bitline capacitors in the testbenches are placeholders;
+  a real RBL capacitance estimate is still needed.
+- `cell8t.sch` still has unused `lab_pin` instances and an unresolved
+  `VDD`/`VSS` global-vs-pin decision (see `docs/plan.md` section 9).
+- No license has been chosen yet.

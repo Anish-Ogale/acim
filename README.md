@@ -1,9 +1,10 @@
 # 64 x 64 SRAM Compute-in-Memory Macro
 
 Analog / mixed-signal design of a SkyWater **sky130A** SRAM compute-in-memory
-(CIM) macro: a 64 x 64 array of 8T bit-cells that multiplies a binary weight
-matrix by a binary activation vector and accumulates the result on the read
-bitlines.
+(CIM) macro: a 64 x 64 array of 8T bit-cells for **8-bit × 8-bit bit-serial
+MAC** operations. Eight-bit weights are bit-sliced across columns, and 8-bit
+activations are streamed bit-serially across cycles; each column accumulates
+the partial sum on its read bitline.
 
 **Status:** cell and column characterization (pre-layout, schematic level).
 The 8T cell is functional. The original voltage-mode 64-row read path is not
@@ -13,7 +14,7 @@ plus a current-mode (virtual-ground / TIA) column readout. See
 
 | Item | Value |
 |---|---|
-| Process | SkyWater sky130A (volare install at `~/.volare/sky130A`) |
+| Process | SkyWater sky130A (130 nm) |
 | Supply | 1.8 V |
 | Cell | 8T, decoupled read port |
 | Array | 64 rows x 64 columns, 1 bit/cell |
@@ -22,22 +23,16 @@ plus a current-mode (virtual-ground / TIA) column readout. See
 
 ## Current results at a glance
 
-- **Cell:** holds state, writes 0/1 correctly, read is non-destructive.
-- **4-cell shared column (800 fF):** ~0.22 V/row, 0.88 V total drop at `tt`.
-- **4-cell replica PVT (tt/ss/ff x -40/27/85/125 C x k=0..4, 60 cases):**
-  60/60 pass; worst `|error|` is 0.0795 LSB at `ff` / -40 C / k=2, leaving
-  0.42 LSB of margin to the 0.5 LSB rounding threshold.
-- **4x8 + replica bit-serial MAC demo (tt/ss/ff, 3 vectors):** all 9 cases
-  reconstruct the exact integer MAC. The mixed vector
-  `A=[173,89,214,42]`, `W=[118,201,55,163]` gives ideal = CiM = 56919 at every
-  corner; waveforms are in `mac_waveforms.png`.
-- **64-row voltage mode (3.2 pF, 1 ns):** the read line collapses
-  (1.80 V at k=0 -> 0.004 V at k=64). Linear only to ~8-16 rows.
-- **64-row current mode:** perfectly linear (KCL), but 192 uA/cell gives
-  12.3 mA per column — far too much power.
-- **Fix:** reduce the read port to `W=0.42 / L=1.0-2.0` (14-27 uA/cell) and
-  read the column in current mode. This is an operating-point change, not a
-  new cell.
+| Benchmark | Setup | Result |
+|---|---|---|
+| Single 8T cell functionality | Non-destructive read, write 0/1, state retention | Functional |
+| 4-cell replica PVT sweep | `tt`/`ss`/`ff`, -40°C to 125°C, `k = 0..4` | 60/60 pass; worst \|error\| = 0.0795 LSB at `ff` / -40°C / `k = 2`; 0.42 LSB margin to 0.5 LSB |
+| 4×8 + replica 8-bit × 8-bit bit-serial MAC | `tt`/`ss`/`ff`, 3 vectors | 9/9 exact integer reconstruction; mixed vector = 56919 |
+| 64-row scaling study | Voltage mode at 3.2 pF / 1 ns; current mode | Voltage mode collapses to 0.004 V at `k = 64`, linear only to ~8–16 rows. Current mode is linear via KCL but pulls 12.3 mA/col at 192 µA/cell, motivating a read-port resize to `W=0.42 / L=1.0–2.0` |
+
+![8-bit MAC waveforms](docs/figures/mac_waveforms.png)
+
+*Mixed-vector 8-bit × 8-bit MAC waveforms at `tt` (`A=[173,89,214,42]`, `W=[118,201,55,163]`, ideal MAC = 56919).*
 
 Detailed tables, corner sweeps, and the argument for current mode are in
 [`docs/plan.md`](docs/plan.md).
@@ -70,7 +65,9 @@ Detailed tables, corner sweeps, and the argument for current mode are in
 │   └── results/             # CSV / text / plots (small ones committed)
 ├── docs/
 │   ├── plan.md              # design review, measured status, roadmap
-│   └── design-log/          # one entry per working session
+│   ├── design-log/          # one entry per working session
+│   └── figures/
+│       └── mac_waveforms.png  # mixed-vector MAC demo plot
 ├── pdk/                     # PDK notes and version pinning
 ├── layout/                  # Magic / KLayout / GDS (planned)
 ├── verilog/                 # behavioral model + cocotb (planned)
@@ -110,10 +107,10 @@ python3 sim/col_scale.py --rows 64 --ks 0,1,2,4,8,16,32,64 \
     --caps 800f,3.2p --windows 1n
 
 # Full PVT + weight-count verification against an all-ones replica column
-python3 sim/verify_replica.py /path/to/tb_col4.spice
+python3 sim/verify_replica.py sim/netlist/tb_col4.spice
 
-# 4x8 + replica bit-serial MAC demo; also writes mac_waveforms.png
-python3 sim/run_mac_demo.py /path/to/tb_col4.spice
+# 4x8 + replica bit-serial MAC demo; checked-in plot: docs/figures/mac_waveforms.png
+python3 sim/run_mac_demo.py sim/netlist/tb_col4.spice
 ```
 
 `col_scale.py` takes `--lib` (default `$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice`),
@@ -131,10 +128,10 @@ netlist is never modified; it exits non-zero if any case fails.
 from the source testbench, builds a 4-row x 8-column array plus a 4-cell
 all-ones replica column, and runs the 8-cycle bit-serial MAC (4 ns/cycle,
 32.5 ns total). It compares the reconstructed integer MAC with the exact
-dot product for three vectors at `tt`/`ss`/`ff`, and saves the mixed-vector
-waveforms to `mac_waveforms.png`. The Sky130 library sets
-`.option scale=1.0u`, so the generated geometry is in microns without a unit
-suffix (`W=8 L=0.15` = 8 um / 0.15 um).
+dot product for three vectors at `tt`/`ss`/`ff`; the checked-in mixed-vector
+waveforms are in [`docs/figures/mac_waveforms.png`](docs/figures/mac_waveforms.png).
+The Sky130 library sets `.option scale=1.0u`, so the generated geometry is in
+microns without a unit suffix (`W=8 L=0.15` = 8 um / 0.15 um).
 
 ## Design direction
 
@@ -154,23 +151,3 @@ suffix (`W=8 L=0.15` = 8 um / 0.15 um).
 
 Roadmap and exit criteria: [`docs/plan.md`](docs/plan.md) sections 4-5.
 
-## Conventions
-
-- One design-log entry per session in `docs/design-log/YYYY-MM-DD.md`.
-- Generated netlists and raw waveform files are gitignored; schematics,
-  hand-written models, scripts, and small CSV/plots are committed.
-- Keep the cell in `cell8t.sch` / `cell8t.sym` as the single source of truth.
-  Do not fork it into testbenches.
-- Commit messages name the block and the change, e.g.
-  `cell: reduce read port to W=0.42 L=1.0`.
-
-## Notes / open items
-
-- `xschem/archive/` holds `inverter.sch` (duplicate of `4t_cross_sram.sch`) and
-  `untitled.sch` (duplicate of `sram_6t_2.sch`); both are byte-identical to
-  their originals and can be deleted once confirmed.
-- The 200 fF / 800 fF bitline capacitors in the testbenches are placeholders;
-  a real RBL capacitance estimate is still needed.
-- `cell8t.sch` still has unused `lab_pin` instances and an unresolved
-  `VDD`/`VSS` global-vs-pin decision (see `docs/plan.md` section 9).
-- No license has been chosen yet.
